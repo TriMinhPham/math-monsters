@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Math Monsters</title>
+<style>
+:root{--bg:#1b1530;--panel:#2a2247;--panel2:#372d5c;--ink:#fff8ec;--dim:#b9b0d6;--gold:#ffc94a;--good:#3fd18a;--bad:#ff5d6c;--accent:#8d7bff;--r:20px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:18px/1.35 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+img{-webkit-user-drag:none}
+.screen{display:none;padding:10px 12px 28px;max-width:1100px;margin:0 auto}
+.screen.on{display:block}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grow{flex:1}
+.chip{background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:800;display:inline-flex;gap:6px;align-items:center;white-space:nowrap;font-size:19px}
+.ibtn{background:var(--panel2);border-radius:16px;min-width:54px;height:54px;padding:0 14px;font-size:26px;font-weight:900;box-shadow:0 5px 0 #0006;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .08s}
+.ibtn:active{transform:translateY(3px);box-shadow:0 2px 0 #0006}
+.ibtn:disabled{opacity:.35;cursor:default}
+.ibtn.go{background:var(--good)}
+.ibtn.big{height:80px;min-width:80px;font-size:42px;border-radius:24px}
+.ibtn small{font-size:16px}
+.xpbar{height:10px;width:80px;background:#0006;border-radius:9px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#fff1b0)}
+.logo{font-size:28px;font-weight:900;letter-spacing:.5px;text-shadow:0 3px 0 #0006}
+.tierchips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.tierchip{border-radius:999px;padding:4px 12px;font-weight:900;font-size:15px;color:#1b1530}
+/* world map */
+.mapwrap{overflow-x:auto;border-radius:var(--r);box-shadow:0 8px 0 #0007;scrollbar-width:thin}
+.map{position:relative;min-width:880px;aspect-ratio:16/9;background:#1a6fb0 center/cover}
+.map svg.route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wnode{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px}
+.wnode .disc{width:74px;height:74px;border-radius:50%;background:#fff;border:5px solid var(--c);box-shadow:0 6px 0 #0007,0 0 0 3px #0004;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.wnode .disc img{width:92%;height:92%;object-fit:contain}
+.wnode .lbl{background:#1b1530e6;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:900;white-space:nowrap;border:2px solid var(--c)}
+.wnode.locked .disc{filter:grayscale(1) brightness(.6)}
+.wnode.locked .disc img{filter:brightness(0)}
+.wnode.next .disc{animation:beacon 1.3s infinite}
+@keyframes beacon{50%{box-shadow:0 6px 0 #0007,0 0 0 12px #ffc94a88}}
+/* world screen */
+.wtitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.path{position:relative;border-radius:var(--r);overflow:hidden;background:#000 center/cover;margin-top:10px;box-shadow:0 8px 0 #0007}
+.path::before{content:"";position:absolute;inset:0;background:linear-gradient(#0002,#0005)}
+.path svg{position:absolute;inset:0;width:100%;height:100%}
+.lnode{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2}
+.lnode .disc{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d0ff);border:5px solid var(--c);box-shadow:0 6px 0 #0008;display:flex;align-items:center;justify-content:center;font-size:36px;position:relative}
+.lnode .num{position:absolute;top:-8px;left:-8px;background:var(--c);color:#1b1530;border-radius:50%;width:30px;height:30px;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;border:3px solid #1b1530}
+.lnode.boss .disc{width:110px;height:110px;background:radial-gradient(circle,#fff6,#0000 70%),#2a2247;border-color:var(--bad)}
+.lnode.boss .disc img{width:104%;height:104%;object-fit:contain;margin-top:-14px}
+.lnode.locked .disc{filter:grayscale(1) brightness(.55)}
+.lnode.locked .disc img{filter:brightness(0)}
+.lnode.next .disc{animation:beacon 1.3s infinite}
+.stars{color:var(--gold);font-size:20px;letter-spacing:1px;white-space:nowrap;text-shadow:0 2px 0 #000a}
+.stars .off{color:#fff4}
+.roster{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.roster div{background:var(--panel);border-radius:16px;padding:6px;width:100px;text-align:center;font-size:12px;font-weight:800}
+.roster img{width:100%;height:70px;object-fit:contain}
+.roster .unk img{filter:brightness(0) opacity(.45)}
+/* battle */
+#battle.on{display:flex;flex-direction:column;gap:9px;max-width:840px}
+.arena{position:relative;border-radius:var(--r);overflow:hidden;height:min(36vh,300px);background:#000 center/cover}
+.arena::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 55%,#0007)}
+#mon{position:absolute;right:8%;bottom:6%;height:80%;max-width:56%;object-fit:contain;z-index:2;filter:drop-shadow(0 8px 8px #0009);animation:bob 2.2s ease-in-out infinite;transform-origin:50% 100%}
+#mon.boss{height:94%;max-width:62%}
+#hero{position:absolute;left:4%;bottom:4%;height:54%;z-index:2;filter:drop-shadow(0 6px 6px #0009);transform-origin:50% 100%}
+.mtag{position:absolute;top:10px;right:12px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.mtag b{background:#0009;border-radius:999px;padding:2px 10px;font-size:15px}
+.pips{display:flex;gap:5px;background:#0009;padding:5px 7px;border-radius:999px}
+.pips i{width:16px;height:16px;border-radius:50%;background:var(--bad);border:2px solid #fff8;transition:.3s}
+.pips i.off{background:#0006;border-color:#fff3;transform:scale(.7)}
+.enc{position:absolute;top:10px;left:12px;z-index:3;display:flex;gap:4px;background:#0009;padding:4px 6px;border-radius:999px}
+.enc img{height:30px;width:30px;object-fit:contain;filter:brightness(0) opacity(.45)}
+.enc img.cur{filter:none;transform:scale(1.25)}
+.enc img.done{filter:grayscale(1) opacity(.5)}
+.charge{position:absolute;bottom:0;left:0;height:7px;background:var(--bad);width:0;z-index:3}
+@keyframes bob{50%{transform:translateY(-3%) scaleY(1.02)}}
+.hurt{animation:hurt .45s!important}
+@keyframes hurt{0%,100%{filter:brightness(1) drop-shadow(0 8px 8px #0009)}20%{transform:translateX(6%) rotate(6deg);filter:brightness(3)}50%{transform:translateX(-5%) rotate(-4deg);filter:brightness(2)}}
+.atk{animation:atk .55s!important}
+@keyframes atk{40%{transform:translateX(-50%) scale(1.2) rotate(-8deg)}}
+.die{animation:die .8s forwards!important}
+@keyframes die{to{transform:scale(0) rotate(540deg);opacity:0}}
+.enter{animation:enter .6s ease-out!important}
+@keyframes enter{from{transform:translateX(120%) scale(.6);opacity:0}}
+.swing{animation:swing .45s}
+@keyframes swing{35%{transform:translateX(30%) rotate(10deg) scale(1.1)}}
+.ouch{animation:ouch .5s}
+@keyframes ouch{30%{transform:translateX(-12%) rotate(-10deg);filter:brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(5)}}
+.qcard{position:relative;background:var(--panel);border-radius:var(--r);padding:12px 58px 12px 12px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#qtext{font-size:22px;font-weight:900;text-align:center}
+#qtext:empty{display:none}
+#say{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:22px;min-width:0;padding:0}
+.eq{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.op{font-size:44px;font-weight:900;color:var(--gold)}
+.math{font-weight:900;line-height:1}
+.frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;font-weight:900;vertical-align:middle}
+.frac b:first-child{border-bottom:3px solid currentColor;padding:0 5px}
+.fig{display:block;margin:auto;max-height:230px}
+.grp{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:calc(5 * 1.22em);font-size:var(--fs,40px);line-height:1.1}
+.grp.wide{max-width:none}
+.o{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.18em;height:1.18em}
+.o svg{width:100%;height:100%}
+.o.bt,.o.cn{width:auto;height:auto}
+.o.x{opacity:.35}
+.o.x::after{content:"";position:absolute;inset:8%;background:linear-gradient(45deg,transparent 44%,var(--bad) 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--bad) 44% 56%,transparent 56%)}
+.o.new{animation:drop .6s}
+@keyframes drop{from{transform:translateY(-60px);opacity:0}}
+.o.sm{width:.8em;height:.8em}
+.badge{position:absolute;top:-.2em;right:-.3em;font:900 14px/1 ui-rounded,system-ui;background:var(--gold);color:#3a2500;border-radius:999px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 4px;animation:pop .25s;z-index:2}
+.slot{display:inline-flex;align-items:center;justify-content:center;min-width:1.3em;min-height:1.3em;border:4px dashed var(--gold);border-radius:16px;font-size:var(--fs,40px);padding:2px 6px}
+.slot:empty::before{content:"?";font-weight:900;color:var(--gold)}
+.side{background:#0003;border-radius:16px;padding:8px}
+.tf{display:inline-grid;grid-template-columns:repeat(5,1fr);gap:3px;background:#fff2;padding:4px;border-radius:8px;width:4.2em;font-size:30px}
+.tf b{display:block;aspect-ratio:1;border-radius:50%;background:var(--gold)}
+.tf b.e{background:#0004}
+.one{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#7fd3ff}
+.rod{display:block;width:14px;height:140px;background:repeating-linear-gradient(#5ab4ff 0 12px,#1b4f80 12px 14px);border:2px solid #1b4f80;border-radius:2px}
+.unit{display:block;width:14px;height:14px;background:#ffc94a;border:2px solid #8a5a00;border-radius:2px}
+.flat{display:block;width:72px;height:72px;background:repeating-linear-gradient(90deg,transparent 0 6px,#1b6b46 6px 7.2px),repeating-linear-gradient(transparent 0 6px,#1b6b46 6px 7.2px),#3fd18a;border:2px solid #1b6b46;border-radius:2px}
+.coin{display:flex;align-items:center;justify-content:center;border-radius:50%;font:900 15px/1 ui-rounded,system-ui;color:#3a2500;border:3px solid #0005;box-shadow:inset 0 -3px 0 #0003}
+.tag{background:#fff8ec;color:#3a2500;border-radius:8px;padding:2px 10px;font-weight:900;font-size:22px}
+.corner{display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #1b1530}
+.bag{border:3px dashed #fff4}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.choices.c2,.choices.c4{grid-template-columns:1fr 1fr}
+.choice{background:var(--panel2);border-radius:var(--r);padding:10px 6px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:3px solid #fff2;min-height:92px;box-shadow:0 6px 0 #0007;transition:background .15s,transform .08s;position:relative}
+.choice:active:not(:disabled){transform:translateY(3px);box-shadow:0 3px 0 #0007}
+.choice .num{font-size:46px;line-height:1}
+.choices.c4 .choice{min-height:76px}
+.choices.c4 .choice .num{font-size:36px}
+.choice .emo{font-size:50px;line-height:1}
+.choice .emo svg{width:60px;height:60px}
+.choice .dots{display:flex;flex-wrap:wrap;justify-content:center;max-width:86px;gap:3px}
+.choice .dots i{width:12px;height:12px;border-radius:50%;background:#fff9}
+.choice.right{background:#1f6b46;border-color:var(--good)}
+.choice.wrong{background:#7a2833;border-color:var(--bad)}
+.choice.gone{opacity:.12}
+.choice.pulse{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 0 6px var(--good)}}
+.choice:disabled{cursor:default}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hearts{font-size:26px;letter-spacing:1px}
+.hearts .lost{filter:grayscale(1);opacity:.3}
+#why{display:none;background:#1f4a39;border:3px solid var(--good);border-radius:16px;padding:10px 14px;font-size:22px;font-weight:900;text-align:center}
+#why.on{display:block;animation:pop .3s}
+#next{display:none}
+#next.on{display:inline-flex;animation:pop .3s,glow 1.2s .3s infinite}
+@keyframes glow{50%{box-shadow:0 0 0 8px #3fd18a66,0 5px 0 #0006}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.hand{position:absolute;font-size:56px;pointer-events:none;z-index:30;animation:tap 1.4s infinite;filter:drop-shadow(0 4px 4px #0008)}
+@keyframes tap{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-18px)}}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translate(-8px,2px)}40%{transform:translate(7px,-3px)}60%{transform:translate(-5px,1px)}80%{transform:translate(3px,0)}}
+.bolt{position:fixed;z-index:50;font-weight:900;font-size:38px;color:#fff;text-shadow:0 0 12px var(--gold),0 0 26px var(--accent);pointer-events:none}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%;height:100%}
+.flash{position:fixed;inset:0;background:#ff304a;opacity:0;pointer-events:none;z-index:40}
+/* modal */
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal.on{display:flex}
+.box{background:var(--panel);border-radius:28px;padding:20px;max-width:480px;width:100%;text-align:center;animation:pop .3s;max-height:92vh;overflow:auto}
+.box .big{font-size:60px;color:var(--gold);letter-spacing:6px;line-height:1.1}
+.box .loot{font-size:28px;font-weight:900;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.box img.m{height:160px;max-width:100%;object-fit:contain}
+.box .caught{font-weight:900;color:var(--gold)}
+.row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.shopitem{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:18px;padding:10px 14px;margin:10px 0;font-size:38px;gap:10px}
+.dex h3{margin:18px 0 6px;display:flex;gap:8px;align-items:center}
+.best{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.best div{background:var(--panel);border-radius:18px;padding:8px;text-align:center;font-weight:800;font-size:13px}
+.best div.bossd{background:linear-gradient(160deg,#4a2a5c,var(--panel))}
+.best img{width:100%;height:96px;object-fit:contain}
+.best .unk img{filter:brightness(0) opacity(.45)}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #fff1;text-align:left;gap:12px;font-size:26px}
+.toggle small{font-size:14px;color:var(--dim);display:block}
+.toggle input{width:28px;height:28px}
+body.fast *{animation-duration:.01s!important;transition-duration:.01s!important}
+@media (max-width:560px){.arena{height:28vh}.logo{font-size:20px}.ibtn{min-width:48px;height:48px;font-size:22px}.choice .num,.choice .emo{font-size:40px}.choice{min-height:84px}.op{font-size:34px}.qcard{padding-right:52px}.logo{font-size:22px}}
+@media (prefers-reduced-motion:reduce){#mon{animation:none}}
+</style>
+</head>
+<body>
+
+<section id="map" class="screen on">
+  <div class="bar"><div class="logo">🦖 Math Monsters 🤖</div><div class="grow"></div><span id="hdr" class="bar"></span></div>
+  <div class="tierchips" id="tiers"></div>
+  <div class="mapwrap" id="mapwrap"><div class="map" id="worldmap"></div></div>
+</section>
+
+<section id="world" class="screen">
+  <div class="wtitle"><button class="ibtn" data-go="map" aria-label="World map">🗺️</button><span class="chip" id="wname"></span><span class="chip" id="wtier"></span><div class="grow"></div><span class="chip" id="wstars"></span></div>
+  <div class="path" id="path"></div>
+  <div class="roster" id="roster"></div>
+</section>
+
+<section id="dex" class="screen">
+  <div class="bar"><button class="ibtn" data-go="map" aria-label="World map">🗺️</button><div class="grow"></div><span class="chip" id="dexN"></span></div>
+  <div class="dex" id="dexBody"></div>
+</section>
+
+<section id="battle" class="screen">
+  <div class="hud">
+    <button class="ibtn" id="flee" aria-label="Leave">🗺️</button>
+    <span class="chip" id="blevel"></span>
+    <span class="hearts" id="hearts"></span>
+    <span class="chip" id="streak"></span>
+  </div>
+  <div class="arena" id="arena">
+    <img id="hero" alt="">
+    <img id="mon" alt="">
+    <div class="enc" id="enc"></div>
+    <div class="mtag"><b id="mname"></b><div class="pips" id="pips"></div></div>
+    <div class="charge" id="charge"></div>
+  </div>
+  <div class="qcard"><div id="qtext"></div><div id="pic" style="width:100%"></div><button class="ibtn" id="say" aria-label="Say it again">🔊</button></div>
+  <div class="choices" id="choices"></div>
+  <div id="why"></div>
+  <div class="hud">
+    <span class="bar">
+      <button class="ibtn" id="potion" aria-label="Potion">🧪<small id="potN"></small></button>
+      <button class="ibtn" id="hint" aria-label="Hint">✨<small id="hintN"></small></button>
+    </span>
+    <button class="ibtn big go" id="next" aria-label="Next">▶</button>
+  </div>
+</section>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="flash" id="flash"></div>
+<canvas id="fx"></canvas>
+
+<script>
+"use strict";
+const DATA = __GAME_DATA__;
+const IMG = DATA.img;
+/*__GAME_JS__*/
+
+/* ---------- utils ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const TEST = {fast: /[?&]fast=1/.test(location.search)};
+if (TEST.fast) document.body.classList.add("fast");
+const sleep = ms => new Promise(r => setTimeout(r, ms * (TEST.fast ? 0.02 : 1)));
+const restart = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+
+/* ---------- save ---------- */
+const SAVE_KEY = "mathmonsters.v3";
+const fresh = () => ({xp:0, gold:0, potions:2, hints:3, stars:{}, seen:{}, brave:false, sound:true, voice:true, tut:false});
+let S;
+try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")); } catch { S = fresh(); }
+const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} };
+const heroLevel = () => Math.floor(Math.sqrt(S.xp / 40)) + 1;
+const xpFor = l => 40 * (l - 1) ** 2;
+const maxHearts = () => Math.min(8, 5 + Math.floor((heroLevel() - 1) / 5));
+
+/* ---------- sound + voice ---------- */
+let AC;
+function tone(freq, dur=.12, type="square", vol=.06, slide=0){
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+const sfx = {
+  hit(){tone(520,.08,"square",.05,400);setTimeout(()=>tone(880,.1,"triangle",.05),60)},
+  crit(){[660,880,1180].forEach((f,i)=>setTimeout(()=>tone(f,.12,"square",.05),i*55))},
+  hurt(){tone(180,.25,"sawtooth",.07,-120)},
+  die(){[400,300,200,120].forEach((f,i)=>setTimeout(()=>tone(f,.14,"triangle",.06),i*70))},
+  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.18,"triangle",.06),i*110))},
+  heal(){tone(440,.2,"sine",.06,440)},
+  tick(n){tone(500 + n*40,.07,"triangle",.05)},
+};
+let VOICE = null;
+function pickVoice(){ const v = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); VOICE = v.find(v => /samantha|karen|moira|google us|zira|jenny|aria/i.test(v.name)) || v[0] || null; }
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+const speakable = t => String(t).replace(/<[^>]+>/g, " ").replace(/−/g, " minus ").replace(/×/g, " times ").replace(/÷/g, " divided by ").replace(/(\d)\/(\d)/g, "$1 over $2").replace(/°/g, " degrees").replace(/¢/g, " cents");
+function say(text, {queue=false, rate=.92} = {}){
+  if (!S.voice || !("speechSynthesis" in window) || TEST.fast || !text) return;
+  if (!queue) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(speakable(text)); u.rate = rate; u.pitch = 1.1; if (VOICE) u.voice = VOICE;
+  speechSynthesis.speak(u);
+}
+const PRAISE = ["Great!","Yes!","Awesome!","Super!","You got it!","Boom!"];
+
+/* ---------- curriculum helpers ---------- */
+const W = id => WORLDS.find(w => w.id === id);
+const wIndex = id => WORLDS.findIndex(w => w.id === id);
+const starKey = (wid, li) => `${wid}-${li}`;
+const worldStars = w => w.levels.reduce((s, _, li) => s + (S.stars[starKey(w.id, li)] || 0), 0);
+const worldDone = w => (S.stars[starKey(w.id, 5)] || 0) > 0;
+const worldOpen = w => { const i = wIndex(w.id); return i % 3 === 0 || worldDone(WORLDS[i - 1]); };
+const levelOpen = (w, li) => worldOpen(w) && (li === 0 || (S.stars[starKey(w.id, li - 1)] || 0) > 0);
+const monArt = (w, k) => k === "boss" ? `b_${w.id}` : `m_${w.id}_${k}`;
+const monName = (w, k) => k === "boss" ? w.boss : w.mons[k - 1];
+// A level = 3 encounters. Levels 1-5: three minions; level 6: two minions then the world boss.
+function encounters(w, li){
+  if (li === 5) return [{k: 3}, {k: 4}, {k: "boss"}].map(e => ({...e, hp: e.k === "boss" ? 5 : 2}));
+  return [li % 4 + 1, (li + 1) % 4 + 1, (li + 2) % 4 + 1].map((k, i) => ({k, hp: i === 2 ? 3 : 2}));
+}
+function nextTarget(){ // first unfinished level in the lowest open world, for the beacon
+  for (const w of WORLDS) if (worldOpen(w)) for (let li = 0; li < 6; li++) if (!S.stars[starKey(w.id, li)]) return {w, li};
+  return null;
+}
+
+/* ---------- screens ---------- */
+function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0,0); if (id !== "battle" && "speechSynthesis" in window) speechSynthesis.cancel(); }
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { renderMap(); show(b.dataset.go); });
+const starHtml = (n, of = 3) => `<span class="stars">${"★".repeat(n)}<span class="off">${"★".repeat(of - n)}</span></span>`;
+
+function renderHeader(){
+  const L = heroLevel(), a = xpFor(L), b = xpFor(L+1);
+  $("hdr").innerHTML = `<span class="chip">⭐${L}<span class="xpbar"><i style="width:${(S.xp-a)/(b-a)*100}%"></i></span></span>
+    <span class="chip">🪙 ${S.gold}</span>
+    <button class="ibtn" id="bShop" aria-label="Shop">🛒</button><button class="ibtn" id="bDex" aria-label="Monster book">📖</button><button class="ibtn" id="bSet" aria-label="Settings">⚙️</button>`;
+  $("bShop").onclick = openShop; $("bDex").onclick = openDex; $("bSet").onclick = openSettings;
+}
+function renderMap(){
+  renderHeader();
+  $("tiers").innerHTML = TIERS.map(t => `<span class="tierchip" style="background:${t.color}">${t.icon} ${t.name} · ${t.ages}</span>`).join("");
+  const m = $("worldmap"); m.style.backgroundImage = `url(${IMG.worldmap})`; m.innerHTML = "";
+  const pts = WORLDS.map(w => MAP_POS[w.id]);
+  let route = "";
+  for (let i = 1; i < pts.length; i++) if (i % 3) route += `<line x1="${pts[i-1][0]}" y1="${pts[i-1][1]}" x2="${pts[i][0]}" y2="${pts[i][1]}"/>`;
+  m.innerHTML = `<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="#fff" stroke-width=".7" stroke-dasharray="1.2 1.4" stroke-linecap="round" opacity=".9">${route}</g></svg>`;
+  const tgt = nextTarget();
+  WORLDS.forEach(w => {
+    const [x, y] = MAP_POS[w.id], open = worldOpen(w), t = TIERS[w.tier];
+    const n = el("button", "wnode" + (open ? "" : " locked") + (tgt && tgt.w === w ? " next" : ""));
+    n.style.left = x + "%"; n.style.top = y + "%"; n.style.setProperty("--c", t.color);
+    n.innerHTML = `<span class="disc"><img src="${IMG[monArt(w, "boss")]}" alt=""></span><span class="lbl">${open ? "" : "🔒 "}${t.icon} ${esc(w.name)}</span>${open ? starHtml(Math.round(worldStars(w) / 6), 3) : ""}`;
+    n.onclick = () => open ? openWorld(w) : (say("Beat the boss before this world to open it!"), restart(n, "shake"));
+    n.dataset.w = w.id;
+    m.append(n);
+  });
+  // scroll the map so the beacon is visible on small screens
+  requestAnimationFrame(() => { const b = m.querySelector(".next"), wrap = $("mapwrap"); if (b && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = b.offsetLeft - wrap.clientWidth / 2; });
+}
+function levelPositions(){
+  const narrow = innerWidth < 640;
+  return narrow ? {ratio: "3/4", pts: [[24, 88], [72, 76], [30, 61], [74, 46], [28, 31], [64, 13]]}
+                : {ratio: "16/8", pts: [[8, 72], [24, 36], [41, 70], [57, 34], [72, 68], [89, 38]]};
+}
+function openWorld(w){
+  const t = TIERS[w.tier];
+  $("wname").textContent = (w.theme === "dino" ? "🦖 " : "🤖 ") + w.name;
+  $("wtier").innerHTML = `<span style="color:${t.color}">${t.icon} ${t.name}</span>`;
+  $("wstars").innerHTML = `★ ${worldStars(w)}/18`;
+  const P = $("path"), L = levelPositions();
+  P.style.backgroundImage = `url(${IMG["bg_" + w.id]})`; P.style.aspectRatio = L.ratio;
+  let d = `M${L.pts[0][0]} ${L.pts[0][1]}`;
+  for (let i = 1; i < L.pts.length; i++) { const [x0, y0] = L.pts[i-1], [x1, y1] = L.pts[i]; d += ` C${x0} ${(y0 + y1) / 2} ${x1} ${(y0 + y1) / 2} ${x1} ${y1}`; }
+  P.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#0007" stroke-width="3.2" vector-effect="non-scaling-stroke" style="stroke-width:16px"/><path d="${d}" fill="none" stroke="#fff8ec" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:8px"/></svg>`;
+  const tgt = nextTarget();
+  w.levels.forEach((sk, li) => {
+    const open = levelOpen(w, li), st = S.stars[starKey(w.id, li)] || 0, boss = li === 5;
+    const n = el("button", "lnode" + (boss ? " boss" : "") + (open ? "" : " locked") + (tgt && tgt.w === w && tgt.li === li ? " next" : ""));
+    n.style.left = L.pts[li][0] + "%"; n.style.top = L.pts[li][1] + "%"; n.style.setProperty("--c", t.color);
+    n.innerHTML = `<span class="disc">${boss ? `<img src="${IMG[monArt(w, "boss")]}" alt="">` : SKILLS[sk].icon}<span class="num">${li + 1}</span></span>${open ? starHtml(st) : `<span class="stars">🔒</span>`}`;
+    n.onclick = () => open ? startLevel(w, li) : restart(n, "shake");
+    P.append(n);
+  });
+  $("roster").innerHTML = [1, 2, 3, 4, "boss"].map(k => { const a = monArt(w, k), seen = S.seen[a];
+    return `<div class="${seen ? "" : "unk"}"><img src="${IMG[a]}" alt="">${seen ? esc(monName(w, k)) : "???"}</div>`; }).join("");
+  show("world");
+}
+
+/* ---------- modal ---------- */
+function modal(html){ $("mbox").innerHTML = html; $("modal").classList.add("on"); }
+function closeModal(){ $("modal").classList.remove("on"); }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal" && !B.active) closeModal(); });
+function openShop(){
+  const items = [["potions","🧪",30],["hints","✨",20]];
+  modal(`<div class="big" style="font-size:44px">🛒</div><div class="chip">🪙 ${S.gold}</div>` + items.map(([k,ic,c]) =>
+    `<div class="shopitem"><span>${ic} <small style="font-size:24px">×${S[k]}</small></span><button class="ibtn go" data-buy="${k}" data-cost="${c}" ${S.gold < c ? "disabled" : ""}>🪙${c}</button></div>`).join("") +
+    `<div class="row"><button class="ibtn big" id="mClose">✔️</button></div>`);
+  $("mbox").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const c = +b.dataset.cost; if (S.gold >= c) { S.gold -= c; S[b.dataset.buy]++; save(); sfx.heal(); openShop(); renderHeader(); } });
+  $("mClose").onclick = closeModal;
+}
+function openSettings(){
+  const t = (id, ic, label, on) => `<label class="toggle"><span>${ic} <small>${label}</small></span><input type="checkbox" id="${id}" ${on ? "checked" : ""}></label>`;
+  modal(`<div class="big" style="font-size:44px">⚙️</div>
+    ${t("sVoice","🗣️","Read questions aloud",S.voice)}${t("sSound","🎵","Sound effects",S.sound)}
+    ${t("sBrave","⏱️","Brave mode: monsters attack if you take too long (double rewards)",S.brave)}
+    <div class="row"><button class="ibtn" id="sReset" style="background:#5a2230" aria-label="Erase progress">🗑️</button><button class="ibtn big" id="mClose">✔️</button></div>`);
+  $("sVoice").onchange = e => { S.voice = e.target.checked; save(); };
+  $("sSound").onchange = e => { S.sound = e.target.checked; save(); };
+  $("sBrave").onchange = e => { S.brave = e.target.checked; save(); };
+  $("sReset").onclick = () => { if ($("sReset").dataset.armed) { S = fresh(); save(); closeModal(); renderMap(); } else { $("sReset").dataset.armed = 1; $("sReset").textContent = "🗑️❓"; } };
+  $("mClose").onclick = () => { closeModal(); renderMap(); };
+}
+function openDex(){
+  let n = 0, total = 0, html = "";
+  TIERS.forEach((t, ti) => {
+    html += `<h3><span class="tierchip" style="background:${t.color}">${t.icon} ${t.name}</span></h3><div class="best">`;
+    WORLDS.filter(w => w.tier === ti).forEach(w => [1, 2, 3, 4, "boss"].forEach(k => {
+      const a = monArt(w, k), seen = S.seen[a]; total++; if (seen) n++;
+      html += `<div class="${seen ? "" : "unk"} ${k === "boss" ? "bossd" : ""}"><img src="${IMG[a]}" alt="">${seen ? `${esc(monName(w, k))} ×${seen}` : "???"}</div>`;
+    }));
+    html += "</div>";
+  });
+  $("dexBody").innerHTML = html; $("dexN").textContent = `📖 ${n} / ${total}`;
+  show("dex");
+}
+
+/* ---------- battle ---------- */
+const B = {active:false};
+function startLevel(w, li){
+  Object.assign(B, {active: true, w, li, enc: encounters(w, li), slot: 0, hearts: maxHearts(), max: maxHearts(), lost: 0, streak: 0, best: 0,
+    n: 0, retry: [], q: null, busy: false, correct: 0, wrong: 0, xp: 0, gold: 0, newSeen: [], charge: 0, waiting: false});
+  $("arena").style.backgroundImage = `url(${IMG["bg_" + w.id]})`;
+  $("hero").src = IMG.hero;
+  $("blevel").innerHTML = `${TIERS[w.tier].icon} ${wIndex(w.id) + 1}-${li + 1}`;
+  setMonster(); show("battle"); nextQuestion();
+}
+function setMonster(){
+  const e = B.enc[B.slot]; B.m = {art: monArt(B.w, e.k), name: monName(B.w, e.k), boss: e.k === "boss", hp: e.hp}; B.mhp = e.hp;
+  const mon = $("mon"); mon.className = B.m.boss ? "boss" : ""; mon.src = IMG[B.m.art];
+  restart(mon, "enter");
+  $("mname").textContent = B.m.name;
+  $("enc").innerHTML = B.enc.map((x, i) => `<img class="${i < B.slot ? "done" : i === B.slot ? "cur" : ""}" src="${IMG[monArt(B.w, x.k)]}" alt="">`).join("");
+}
+function updateHUD(){
+  $("pips").innerHTML = Array.from({length: B.m.hp}, (_, i) => `<i class="${i < B.mhp ? "" : "off"}"></i>`).join("");
+  $("hearts").innerHTML = Array.from({length: B.max}, (_, i) => `<span class="${i < B.hearts ? "" : "lost"}">❤️</span>`).join("");
+  $("streak").textContent = "🔥".repeat(B.streak ? (B.streak - 1) % 3 + 1 : 1); $("streak").style.opacity = B.streak ? 1 : .35;
+  $("potN").textContent = S.potions; $("hintN").textContent = S.hints;
+  $("potion").disabled = !S.potions || B.hearts >= B.max || B.busy;
+  $("hint").disabled = !S.hints || B.busy || !B.q || B.q.hinted || B.q.choices.length < 3;
+}
+function makeQuestion(){
+  const due = B.retry.findIndex(r => r.due <= B.n);
+  if (due >= 0) return B.retry.splice(due, 1)[0].q;
+  return SKILLS[B.w.levels[B.li]].gen();
+}
+function nextQuestion(){
+  B.n++;
+  const q = B.q = makeQuestion();
+  q.hinted = false; B.charge = 0; B.busy = false; B.waiting = false;
+  $("qtext").textContent = q.text || ""; $("pic").innerHTML = q.pic;
+  $("why").classList.remove("on"); $("next").classList.remove("on");
+  const wrap = $("choices"); wrap.innerHTML = ""; wrap.className = "choices c" + q.choices.length;
+  q.choices.forEach((c, i) => { const b = el("button", "choice", c.html); b.onclick = () => answer(i); wrap.append(b); });
+  updateHUD();
+  say(q.say);
+  if (!S.tut) showHand();
+}
+function showHand(){
+  document.querySelectorAll(".hand").forEach(h => h.remove());
+  const r = $("choices").getBoundingClientRect();
+  const h = el("div", "hand", "👆"); h.style.left = (r.left + r.width/2 - 28 + scrollX) + "px"; h.style.top = (r.bottom - 30 + scrollY) + "px";
+  document.body.append(h);
+}
+async function answer(i){
+  if (B.busy || !B.active || B.waiting) return;
+  B.busy = true; updateHUD();
+  if (!S.tut) { S.tut = true; save(); document.querySelectorAll(".hand").forEach(h => h.remove()); }
+  const btns = [...$("choices").children]; btns.forEach(b => b.disabled = true);
+  const q = B.q;
+  if (i === q.correct) {
+    btns[i].classList.add("right");
+    B.streak++; B.best = Math.max(B.best, B.streak); B.correct++;
+    const crit = B.streak % 3 === 0;
+    B.xp += (10 + 3 * B.w.tier) * (S.brave ? 2 : 1);
+    say(pick(PRAISE)); restart($("hero"), "swing");
+    await bolt(btns[i], q.choices[i].bolt);
+    B.mhp = Math.max(0, B.mhp - (crit ? 2 : 1));
+    restart($("mon"), "hurt"); crit ? sfx.crit() : sfx.hit(); burst(crit ? 40 : 18, crit ? 45 : 200);
+    updateHUD();
+    await sleep(500);
+    if (B.mhp <= 0) await monsterDefeated(); else nextQuestion();
+  } else {
+    btns[i].classList.add("wrong");
+    B.wrong++; B.streak = 0; B.retry.push({q, due: B.n + 2});
+    await monsterAttack();
+    if (B.hearts <= 0) return defeat();
+    B.waiting = true;
+    await explain(q);
+    btns[q.correct].classList.add("right", "pulse");
+    const ex = q.explain || {};
+    if (ex.text) { $("why").innerHTML = esc(ex.text); $("why").classList.add("on"); say(ex.text, {queue: true}); }
+    else if (q.choices[q.correct].say) say(q.choices[q.correct].say, {queue: true});
+    $("next").classList.add("on");
+  }
+}
+async function explain(q){
+  const ex = q.explain || {};
+  if (ex.fill != null) { const s = document.querySelector("#pic .slot"); if (s) { s.innerHTML = ex.fill; s.style.animation = "pop .3s"; } await sleep(400); }
+  for (const sel of ex.count || []) {
+    let total = 0, k = 0;
+    for (const o of document.querySelectorAll(sel)) {
+      total += +(o.dataset.v || 1); k++;
+      o.append(el("span", "badge", String(total)));
+      sfx.tick(k); say(String(total), {queue: true, rate: 1.1});
+      await sleep(ex.sum ? 700 : 480);
+    }
+    await sleep(300);
+  }
+}
+$("next").onclick = () => { if (B.waiting) nextQuestion(); };
+async function monsterAttack(){
+  restart($("mon"), "atk"); await sleep(300);
+  B.hearts--; B.lost++; sfx.hurt(); restart($("hero"), "ouch"); updateHUD();
+  restart(document.body, "shake");
+  $("flash").animate([{opacity:.35},{opacity:0}], {duration: 350});
+  await sleep(350);
+}
+async function monsterDefeated(){
+  restart($("mon"), "die"); sfx.die(); burst(60, 280);
+  const g = (B.m.boss ? 25 : 5) * (1 + B.w.tier * .5) * (S.brave ? 2 : 1) | 0;
+  B.gold += g; B.xp += (B.m.boss ? 40 : 10) * (S.brave ? 2 : 1);
+  if (!S.seen[B.m.art]) B.newSeen.push(B.m);
+  S.seen[B.m.art] = (S.seen[B.m.art] || 0) + 1;
+  await sleep(900);
+  if (B.slot === B.enc.length - 1) return victory();
+  B.slot++; setMonster(); nextQuestion();
+}
+function bank(){ S.xp += B.xp; S.gold += B.gold; save(); }
+function victory(){
+  B.active = false;
+  const stars = B.lost === 0 ? 3 : B.lost <= 2 ? 2 : 1;
+  const k = starKey(B.w.id, B.li), before = heroLevel(), wasDone = worldDone(B.w);
+  S.stars[k] = Math.max(S.stars[k] || 0, stars);
+  const loot = Math.random() < .5 ? "potions" : "hints"; S[loot]++;
+  bank(); sfx.win(); confetti();
+  const lvUp = heroLevel() > before, wi = wIndex(B.w.id);
+  const unlocked = !wasDone && worldDone(B.w) && wi + 1 < WORLDS.length && (wi + 1) % 3 !== 0 ? WORLDS[wi + 1] : null;
+  say(unlocked ? `You won! A new world is open: ${unlocked.name}!` : stars === 3 ? "Perfect! You won!" : "You won!");
+  const hasNext = B.li < 5;
+  modal(`<div class="big">${"★".repeat(stars)}<span style="color:#fff2">${"★".repeat(3 - stars)}</span></div>
+    <img class="m" src="${IMG[B.m.art]}" alt="">
+    <div class="loot"><span>🪙 +${B.gold}</span><span>${loot === "potions" ? "🧪" : "✨"} +1</span>${lvUp ? `<span>⭐ ${heroLevel()}!</span>` : ""}</div>
+    ${B.newSeen.length ? `<div class="caught">📖 ${B.newSeen.map(m => `<img src="${IMG[m.art]}" style="height:54px" alt="">`).join("")}</div>` : ""}
+    ${unlocked ? `<div class="caught" style="margin-top:8px">🔓 <img src="${IMG[monArt(unlocked, "boss")]}" style="height:54px;vertical-align:middle" alt=""> ${esc(unlocked.name)}</div>` : ""}
+    <div class="row"><button class="ibtn big" id="vBack" aria-label="World">🗺️</button><button class="ibtn big" id="vAgain" aria-label="Play again">🔁</button>${hasNext ? `<button class="ibtn big go" id="vNext" aria-label="Next level">▶</button>` : unlocked ? `<button class="ibtn big go" id="vWorld" aria-label="Next world">▶</button>` : ""}</div>`);
+  $("vBack").onclick = () => { closeModal(); openWorld(B.w); };
+  $("vAgain").onclick = () => { closeModal(); startLevel(B.w, B.li); };
+  if (hasNext) $("vNext").onclick = () => { closeModal(); startLevel(B.w, B.li + 1); };
+  if (!hasNext && unlocked) $("vWorld").onclick = () => { closeModal(); openWorld(unlocked); };
+}
+function defeat(){
+  B.active = false; B.gold = Math.floor(B.gold / 2); bank();
+  say("Oh no! Try again!");
+  modal(`<div class="big">💫</div><img class="m" src="${IMG[B.m.art]}" alt=""><div class="hearts">${"🖤".repeat(B.max)}</div>
+    <div class="row"><button class="ibtn big" id="dBack" aria-label="World">🗺️</button><button class="ibtn big go" id="dAgain" aria-label="Try again">🔁</button></div>`);
+  $("dBack").onclick = () => { closeModal(); openWorld(B.w); };
+  $("dAgain").onclick = () => { closeModal(); startLevel(B.w, B.li); };
+}
+$("flee").onclick = () => { if (!B.active) return; B.active = false; bank(); openWorld(B.w); };
+$("say").onclick = () => B.q && say(B.q.say);
+$("potion").onclick = () => { if (!B.active || B.busy || !S.potions || B.hearts >= B.max) return; S.potions--; B.hearts++; save(); sfx.heal(); updateHUD(); };
+$("hint").onclick = () => {
+  if (!B.active || B.busy || !S.hints || B.q.hinted || B.q.choices.length < 3) return;
+  S.hints--; B.q.hinted = true; save();
+  const btns = $("choices").children, wrongs = shuffle([...btns].map((_, i) => i).filter(i => i !== B.q.correct)).slice(0, btns.length - 2);
+  wrongs.forEach(i => { btns[i].classList.add("gone"); btns[i].disabled = true; });
+  updateHUD();
+};
+addEventListener("keydown", e => {
+  if (!B.active) return;
+  if (B.waiting) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("next").click(); } return; }
+  const k = "1234".indexOf(e.key);
+  if (k >= 0) { const b = $("choices").children[k]; if (b && !b.disabled) answer(k); }
+  else if (e.key.toLowerCase() === "p") $("potion").click();
+  else if (e.key.toLowerCase() === "h") $("hint").click();
+});
+addEventListener("resize", () => { if ($("world").classList.contains("on") && B.w) openWorld(B.w); });
+
+/* ---------- effects ---------- */
+function bolt(fromBtn, text){
+  const a = fromBtn.getBoundingClientRect(), c = $("mon").getBoundingClientRect();
+  const b = el("div", "bolt"); b.textContent = String(text).length > 8 ? "✦" : text; document.body.append(b);
+  const x0 = a.left + a.width/2, y0 = a.top + a.height/2, x1 = c.left + c.width/2, y1 = c.top + c.height*.45;
+  return b.animate([
+    {transform:`translate(${x0}px,${y0}px) translate(-50%,-50%) scale(1)`},
+    {transform:`translate(${(x0+x1)/2}px,${Math.min(y0,y1)-70}px) translate(-50%,-50%) scale(1.5) rotate(180deg)`, offset:.5},
+    {transform:`translate(${x1}px,${y1}px) translate(-50%,-50%) scale(.6) rotate(360deg)`}
+  ], {duration: TEST.fast ? 10 : 420, easing:"ease-in"}).finished.then(() => b.remove());
+}
+const fx = $("fx"), fctx = fx.getContext("2d");
+let parts = [];
+function sizeFx(){ fx.width = innerWidth; fx.height = innerHeight; }
+sizeFx(); addEventListener("resize", sizeFx);
+function burst(n, hue){
+  const r = $("mon").getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
+  for (let i = 0; i < n; i++) { const a = Math.random()*7, s = 2 + Math.random()*6; parts.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s - 2, life:1, hue: hue + Math.random()*60, r: 3 + Math.random()*4}); }
+}
+function confetti(){ for (let i = 0; i < 120; i++) parts.push({x: Math.random()*innerWidth, y: -20 - Math.random()*200, vx:(Math.random()-.5)*2, vy: 2 + Math.random()*3, life: 2.5, hue: Math.random()*360, r: 4 + Math.random()*4}); }
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (B.active && S.brave && !B.busy && !B.waiting && $("battle").classList.contains("on")) {
+    B.charge += dt / ((B.m.boss ? 20 : 26) + B.w.tier * 8);
+    if (B.charge >= 1) {
+      B.charge = 0; B.busy = true; B.streak = 0;
+      monsterAttack().then(() => { if (B.hearts <= 0) defeat(); else { B.busy = false; updateHUD(); } });
+    }
+  }
+  $("charge").style.width = (S.brave && B.active ? B.charge * 100 : 0) + "%";
+  if (parts.length) {
+    fctx.clearRect(0, 0, fx.width, fx.height);
+    parts = parts.filter(p => (p.life -= dt) > 0 && p.y < innerHeight + 20);
+    for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += .12; fctx.globalAlpha = Math.min(1, p.life); fctx.fillStyle = `hsl(${p.hue} 90% 62%)`; fctx.fillRect(p.x, p.y, p.r, p.r); }
+    if (!parts.length) fctx.clearRect(0, 0, fx.width, fx.height);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__MM = {B, S: () => S, SKILLS, WORLDS, TIERS};
+renderMap();
+</script>
+</body>
+</html>
