@@ -10,14 +10,20 @@ function countQ(n, e, opts = {}){
   return {say: opts.say || "How many?", pic: `<div style="--fs:${fsFor(n)}">${group(n, e)}</div>`, cnt: true,
     ...numChoices(n, {lo: 1, hi: Math.max(n + 3, 6), withDots: n <= 10}), explain: {count: ["#pic .cnt"]}};
 }
+// number-line hops for 2-digit add/sub: tens in one jump, then ones
+function tensOnesHops(a, b, sign, unit = ""){
+  const t = Math.floor(b / 10) * 10, o = b % 10, hops = [t, o].filter(Boolean).map(v => sign * v), end = a + sign * b;
+  const lo = Math.floor(Math.min(a, end) / 10) * 10, hi = Math.ceil(Math.max(a, end) / 10) * 10;
+  return {t: "hop", lo, hi: hi === lo ? lo + 10 : hi, start: a, hops, tick: hi - lo > 30 ? 10 : 1, unit};
+}
 function addQ(a, b, e){
   return {say: "How many altogether?", pic: eq(`<div style="--fs:${fsFor(Math.max(a, b))}">${group(a, e)}</div>`, op("+"), `<div style="--fs:${fsFor(Math.max(a, b))}">${group(b, e)}</div>`),
-    cnt: true, ...numChoices(a + b, {lo: 1, hi: a + b + 3, withDots: a + b <= 10}), explain: {count: ["#pic .cnt"], text: `${a} + ${b} = ${a + b}`}};
+    cnt: true, ...numChoices(a + b, {lo: 1, hi: a + b + 3, withDots: a + b <= 10}), explain: {anim: {t: "join", a, b, e}, text: `${a} + ${b} = ${a + b}`}};
 }
 function subQ(n, k, e){
   const items = Array.from({length: n}, (_, i) => i >= n - k ? `<span class="o x">${e}</span>` : obj(e)).join("");
   return {say: "How many are left?", pic: `<div style="--fs:${fsFor(n)}"><div class="grp">${items}</div></div>`, cnt: true,
-    ...numChoices(n - k, {lo: 0, hi: n, withDots: n <= 10}), explain: {count: ["#pic .cnt"], text: `${n} − ${k} = ${n - k}`}};
+    ...numChoices(n - k, {lo: 0, hi: n, withDots: n <= 10}), explain: {anim: {t: "take", a: n, b: k, e}, text: `${n} − ${k} = ${n - k}`}};
 }
 function sideChoice(a, b, ea, eb, max){
   const vals = ["L", "R"];
@@ -32,12 +38,12 @@ function patternQ(units){
   const seq = Array.from({length: len}, (_, i) => map[units[i % units.length]]), ans = map[units[len % units.length]];
   const pool = [...new Set([...Object.values(map), sym[3]])].filter(x => x !== ans);
   return {say: "What comes next?", pic: `<div class="grp wide" style="--fs:${len > 8 ? 30 : 38}px">${seq.map(e => `<span class="o">${e}</span>`).join("")}${slot()}</div>`,
-    ...choicesFrom(ans, pool, {html: v => `<span class="emo">${v}</span>`, say: () => ""}), explain: {fill: ans}};
+    ...choicesFrom(ans, pool, {html: v => `<span class="emo">${v}</span>`, say: () => ""}), explain: {anim: {t: "pattern", seq, unit: units.length, next: ans}}};
 }
 function seqQ(seq, gap, sayText, step){
   const ans = seq[gap];
   return {say: sayText, pic: `<div class="eq">${seq.map((v, i) => i === gap ? slot() : big(v, 44)).join(op("›"))}</div>`,
-    ...numChoices(ans, {lo: 0, hi: ans + 30 * step, step, extra: [ans + step, ans - step, ans + 1, ans - 1]}), explain: {fill: big(ans, 40), text: `${seq.join(", ").replace(String(ans), `${ans}`)}`}};
+    ...numChoices(ans, {lo: 0, hi: ans + 30 * step, step, extra: [ans + step, ans - step, ans + 1, ans - 1]}), explain: {anim: {t: "hop", lo: Math.max(0, seq[0] - step), hi: seq[seq.length - 1] + step, start: seq[0], hops: seq.slice(1).map(() => step), tick: step, quick: true}, text: `${seq.join(", ")}`}};
 }
 // base-ten blocks: flats (100), rods (10), units (1); counted with data-v.
 const flat = () => obj(`<span class="flat"></span>`, "bt", 100);
@@ -68,7 +74,7 @@ SKILLS.count10 = {icon: "🔟", gen: () => countQ(ri(4, 10), pick(EMO))};
 SKILLS.oneMore = {icon: "➕", gen(){
   const n = ri(1, 9), e = pick(EMO);
   return {say: "One more comes! How many now?", pic: eq(`<div style="--fs:${fsFor(n)}">${group(n, e)}</div>`, op("+"), `<div style="--fs:46px">${obj(e, "new")}</div>`), cnt: true,
-    ...numChoices(n + 1, {lo: 1, hi: 12, withDots: true, extra: [n]}), explain: {count: ["#pic .cnt"], text: `${n} and one more is ${n + 1}`}};
+    ...numChoices(n + 1, {lo: 1, hi: 12, withDots: true, extra: [n]}), explain: {anim: {t: "join", a: n, b: 1, e}, text: `${n} and one more is ${n + 1}`}};
 }};
 SKILLS.count20 = {icon: "🟡", gen(){
   const n = ri(11, 20), ones = n - 10;
@@ -94,7 +100,7 @@ SKILLS.bond10 = {icon: "🔟", gen(){
   const a = ri(1, 9), b = 10 - a;
   const cells = Array.from({length: 10}, (_, i) => i < a ? `<span class="o">🟡</span>` : obj("⚪")).join("");
   return {say: "How many more to make ten?", pic: `<div class="grp" style="--fs:40px;background:#fff1;border-radius:12px;padding:6px">${cells}</div>`, cnt: true,
-    ...numChoices(b, {lo: 1, hi: 10, withDots: true, extra: [a]}), explain: {count: ["#pic .cnt"], text: `${a} + ${b} = 10`}};
+    ...numChoices(b, {lo: 1, hi: 10, withDots: true, extra: [a]}), explain: {anim: {t: "join", a, b, e: "🟡", fill: true}, text: `${a} + ${b} = 10`}};
 }};
 SKILLS.addSub20 = {icon: "🧮", gen(){
   if (Math.random() < .5) { const a = ri(6, 12), b = ri(3, 20 - a); return {...addQ(a, b, pick(EMO)), text: `${a} + ${b} = ?`}; }
@@ -106,7 +112,7 @@ SKILLS.shapeMatch = {icon: "🔷", gen(){
   const keys = ["circle", "square", "triangle", "star", "heart", "rect"], target = pick(keys);
   const col = pick(COLORS), others = shuffle(keys.filter(k => k !== target));
   return {say: "Find the same shape!", pic: eq(`<span class="o" style="font-size:96px">${shapeSvg(target, pick(COLORS.filter(c => c !== col)), .75)}</span>`),
-    ...choicesFrom(target, others, {html: k => `<span class="emo">${shapeSvg(k, col, .6 + Math.random() * .4)}</span>`, bolt: () => "✦", say: k => SHAPE_SAY[k]}), explain: {}};
+    ...choicesFrom(target, others, {html: k => `<span class="emo">${shapeSvg(k, col, .6 + Math.random() * .4)}</span>`, bolt: () => "✦", say: k => SHAPE_SAY[k]}), explain: {anim: {t: "match", a: shapeSvg(target, pick(COLORS)), b: shapeSvg(target, col)}, text: `Same shape: ${SHAPE_SAY[target]}`}};
 }};
 SKILLS.shapeCount = {icon: "🔺", gen(){
   const keys = ["circle", "square", "triangle", "star", "heart"], target = pick(keys), n = ri(1, 6), total = 10;
@@ -130,10 +136,12 @@ SKILLS.longest = {icon: "📏", gen(){
   if (tallest) {
     const tower = (l, c) => `<span style="display:flex;flex-direction:column-reverse;gap:2px">${Array.from({length: l}, () => `<i style="display:block;width:28px;height:10px;background:${c};border-radius:3px"></i>`).join("")}</span>`;
     return {say: "Which tower is the tallest?", pic: eq(big("📏", 56)),
-      choices: lens.map((l, i) => ({html: tower(l, cols[i]), bolt: "✦", say: "", val: l})), correct: lens.indexOf(max), ans: max, explain: {}};
+      choices: lens.map((l, i) => ({html: tower(l, cols[i]), bolt: "✦", say: "", val: l})), correct: lens.indexOf(max), ans: max,
+      explain: {anim: {t: "race", want: "max", items: lens.map((l, i) => ({html: `<i style="display:inline-block;width:26px;height:26px;border-radius:6px;background:${cols[i]}"></i>`, v: l}))}}};
   }
   return {say: "Which one is the longest?", pic: eq(big("📏", 56)),
-    choices: lens.map((l, i) => ({html: `<span style="width:100%">${bar(l, cols[i])}</span>`, bolt: "✦", say: "", val: l})), correct: lens.indexOf(max), ans: max, explain: {}};
+    choices: lens.map((l, i) => ({html: `<span style="width:100%">${bar(l, cols[i])}</span>`, bolt: "✦", say: "", val: l})), correct: lens.indexOf(max), ans: max,
+    explain: {anim: {t: "race", want: "max", items: lens.map((l, i) => ({html: `<i style="display:inline-block;width:26px;height:26px;border-radius:6px;background:${cols[i]}"></i>`, v: l}))}}};
 }};
 
 /* ---------- Place-Value Peaks ---------- */
@@ -153,7 +161,7 @@ SKILLS.compare3 = {icon: "🔼", gen(){
   const vals = [a, b], mx = Math.max(a, b);
   return {say: "Which number is bigger?", text: "Which is bigger?", pic: eq(big(a, 52), op("?"), big(b, 52)),
     choices: vals.map(v => ({html: `<span class="num">${v}</span>`, bolt: String(v), say: String(v), val: v})), correct: vals.indexOf(mx), ans: mx,
-    explain: {text: `${mx} > ${Math.min(a, b)}`}};
+    explain: {anim: {t: "race", want: "max", items: vals.map(v => ({html: String(v), v, say: String(v)}))}, text: `${mx} > ${Math.min(a, b)}`}};
 }};
 SKILLS.skipCount = {icon: "🦘", gen(){
   const step = pick([2, 5, 10]), s = step * ri(0, 8), seq = range(0, 4).map(i => s + i * step), gap = ri(1, 4);
@@ -162,29 +170,29 @@ SKILLS.skipCount = {icon: "🦘", gen(){
 SKILLS.add2d = {icon: "➕", gen(){
   const a = ri(12, 68), b = ri(11, 99 - a), s = a + b, carry = (a % 10) + (b % 10) >= 10;
   return {say: `What is ${a} plus ${b}?`, text: `${a} + ${b} = ?`, pic: eq(big(a), op("+"), big(b), op("="), slot()),
-    ...numChoices(s, {lo: 20, hi: 120, extra: [carry ? s - 10 : s + 10, s + 1, s - 1]}), explain: {fill: big(s, 44), text: `${a} + ${b} = ${s}`}};
+    ...numChoices(s, {lo: 20, hi: 120, extra: [carry ? s - 10 : s + 10, s + 1, s - 1]}), explain: {anim: tensOnesHops(a, b, 1), text: `${a} + ${b} = ${s}`}};
 }};
 SKILLS.sub2d = {icon: "➖", gen(){
   const a = ri(31, 99), b = ri(11, a - 10), d = a - b, borrow = (a % 10) < (b % 10);
   const wrongBorrow = borrow ? (Math.floor(a / 10) - Math.floor(b / 10)) * 10 + Math.abs((a % 10) - (b % 10)) : d + 10;
   return {say: `What is ${a} minus ${b}?`, text: `${a} − ${b} = ?`, pic: eq(big(a), op("−"), big(b), op("="), slot()),
-    ...numChoices(d, {lo: 0, hi: 99, extra: [wrongBorrow, d + 1, d - 1].filter(v => v !== d)}), explain: {fill: big(d, 44), text: `${a} − ${b} = ${d}`}};
+    ...numChoices(d, {lo: 0, hi: 99, extra: [wrongBorrow, d + 1, d - 1].filter(v => v !== d)}), explain: {anim: tensOnesHops(a, b, -1), text: `${a} − ${b} = ${d}`}};
 }};
 
 /* ---------- Clock & Coin Canyon ---------- */
 SKILLS.clockHour = {icon: "🕐", gen(){
   const h = ri(1, 12);
-  return {say: "What time is it?", pic: eq(clockSvg(h, 0)), ...timeChoices(h, 0, [[h + 1, 0], [h - 1, 0], [12, 0], [h + 2, 0], [h, 30]]), explain: {text: `The short hand points to ${h}. It is ${h} o'clock.`}};
+  return {say: "What time is it?", pic: eq(clockSvg(h, 0)), ...timeChoices(h, 0, [[h + 1, 0], [h - 1, 0], [12, 0], [h + 2, 0], [h, 30]]), explain: {anim: {t: "clock", to: [h, 0]}, text: `It is ${h} o'clock.`}};
 }};
 SKILLS.clockHalf = {icon: "🕧", gen(){
   const h = ri(1, 12), m = pick([0, 30, 30]);
   return {say: "What time is it?", pic: eq(clockSvg(h, m)), ...timeChoices(h, m, [[h + 1, m], [h, m ? 0 : 30], [h - 1, m], [6, h * 5 % 60]]),
-    explain: {text: m ? `Half past ${h}: ${timeStr(h, 30)}` : `${h} o'clock`}};
+    explain: {anim: {t: "clock", to: [h, m]}, text: m ? `Half past ${h}: ${timeStr(h, 30)}` : `${h} o'clock`}};
 }};
 SKILLS.clockQuarter = {icon: "🕒", gen(){
   const h = ri(1, 12), m = pick([15, 45, 15, 45, 5, 10, 20, 25, 35, 40, 50, 55]);
   return {say: "What time is it?", pic: eq(clockSvg(h, m)), ...timeChoices(h, m, [[h + 1, m], [h, (m + 30) % 60], [h, m / 5], [h - 1, m]].filter(([, x]) => Number.isInteger(x))),
-    explain: {text: `The long hand shows ${m} minutes: ${timeStr(h, m)}`}};
+    explain: {anim: {t: "clock", to: [h, m]}, text: timeStr(h, m)}};
 }};
 SKILLS.coins = {icon: "🪙", gen(){
   const vals = shuffle(Array.from({length: ri(3, 6)}, () => pick([1, 2, 5, 10, 10, 5]))).sort((a, b) => b - a), tot = vals.reduce((a, b) => a + b, 0);
@@ -195,13 +203,13 @@ SKILLS.shopTotal = {icon: "🛒", gen(){
   const items = shuffle(["🧸", "🍦", "🪀", "🎈", "🍭", "🖍️", "🪁", "🍩"]).slice(0, 2), p = [ri(5, 45), ri(5, 45)], tot = p[0] + p[1];
   const tag = (e, v) => `<span class="side" style="display:inline-flex;flex-direction:column;align-items:center"><span style="font-size:54px">${e}</span><span class="tag">${v}¢</span></span>`;
   return {say: `How much for both?`, text: "Total cost?", pic: eq(tag(items[0], p[0]), op("+"), tag(items[1], p[1])),
-    ...numChoices(tot, {lo: 5, hi: 99, fmt: cents, extra: [tot + 10, tot - 10, Math.abs(p[0] - p[1])].filter(v => v !== tot && v > 0)}), explain: {text: `${p[0]}¢ + ${p[1]}¢ = ${tot}¢`}};
+    ...numChoices(tot, {lo: 5, hi: 99, fmt: cents, extra: [tot + 10, tot - 10, Math.abs(p[0] - p[1])].filter(v => v !== tot && v > 0)}), explain: {anim: tensOnesHops(p[0], p[1], 1, "¢"), text: `${p[0]}¢ + ${p[1]}¢ = ${tot}¢`}};
 }};
 SKILLS.elapsed = {icon: "⏩", gen(){
   const h = ri(1, 12), m = pick([0, 30]), add = ri(1, 4), h2 = wrapH(h + add);
   return {say: `It is ${timeStr(h, m)}. What time will it be in ${add} hour${add > 1 ? "s" : ""}?`, text: `+ ${add} hour${add > 1 ? "s" : ""}`,
     pic: eq(clockSvg(h, m), op("⏩"), `<span class="tag" style="font-size:30px">+${add} h</span>`, op("="), slot()),
-    ...timeChoices(h2, m, [[h2 + 1, m], [h2 - 1, m], [h, m + add * 10 < 60 ? m + add * 10 : m], [h + add + 2, m]]), explain: {fill: `<span class="num" style="font-size:30px">${timeStr(h2, m)}</span>`, text: `${timeStr(h, m)} + ${add} h = ${timeStr(h2, m)}`}};
+    ...timeChoices(h2, m, [[h2 + 1, m], [h2 - 1, m], [h, m + add * 10 < 60 ? m + add * 10 : m], [h + add + 2, m]]), explain: {anim: {t: "clock", from: [h, m], to: [h2, m]}, text: `${timeStr(h, m)} + ${add} h = ${timeStr(h2, m)}`}};
 }};
 
 /* ---------- Measure Mesa ---------- */
@@ -212,30 +220,30 @@ SKILLS.ruler = {icon: "📏", gen(){
   const x0 = 10 + off * U, x1 = x0 + L * U;
   const pencil = `<rect x="${x0}" y="28" width="${L * U - 18}" height="26" rx="4" fill="#ffc94a" stroke="#0006" stroke-width="2"/><polygon points="${x1 - 18},28 ${x1},41 ${x1 - 18},54" fill="#f2d2a0" stroke="#0006" stroke-width="2"/><rect x="${x0}" y="28" width="12" height="26" fill="#ff8fa0"/>`;
   return {say: "How long is the pencil?", text: off ? "Careful where it starts!" : "", pic: svg(W, 110, `<rect x="2" y="64" width="${W - 4}" height="44" rx="6" fill="#fff8ec"/>${ticks}${pencil}`),
-    ...numChoices(L, {lo: 1, hi: 13, fmt: v => `${v} cm`, extra: off ? [L + off] : [L + 1]}), explain: {text: off ? `From ${off} to ${off + L} is ${L} cm` : `It ends at ${L}: ${L} cm`}};
+    ...numChoices(L, {lo: 1, hi: 13, fmt: v => `${v} cm`, extra: off ? [L + off] : [L + 1]}), explain: {anim: {t: "hop", lo: 0, hi: 12, start: off, hops: Array(L).fill(1), quick: true}, text: off ? `From ${off} to ${off + L} is ${L} cm` : `It ends at ${L}: ${L} cm`}};
 }};
 SKILLS.equalGroups = {icon: "🧺", gen(){
   const k = ri(2, 4), m = ri(2, 5), e = pick(EMO);
   const bags = Array.from({length: k}, () => `<div class="side bag" style="--fs:28px">${group(m, e)}</div>`).join("");
   return {say: `${k} groups of ${m}. How many altogether?`, text: `${k} groups of ${m}`, pic: `<div class="eq">${bags}</div>`, cnt: true,
-    ...numChoices(k * m, {lo: 2, hi: 25, extra: [k + m]}), explain: {count: ["#pic .cnt"], text: `${k} × ${m} = ${k * m}`}};
+    ...numChoices(k * m, {lo: 2, hi: 25, extra: [k + m]}), explain: {anim: {t: "groups", g: k, each: m, e}, text: `${k} × ${m} = ${k * m}`}};
 }};
 SKILLS.arrays = {icon: "🔲", gen(){
   const r = ri(2, 5), c = ri(2, 6), e = pick(["🔴", "🟢", "🔵", "🟡", "🟣"]);
   const grid = `<div style="display:grid;grid-template-columns:repeat(${c},1fr);gap:4px;font-size:30px">${Array.from({length: r * c}, () => obj(e)).join("")}</div>`;
   return {say: `${r} rows of ${c}. How many dots?`, text: `${r} rows of ${c}`, pic: eq(grid), cnt: true,
-    ...numChoices(r * c, {lo: 4, hi: 36, extra: [r + c, r * c + c, r * c - c]}), explain: {text: `${r} × ${c} = ${r * c}`}};
+    ...numChoices(r * c, {lo: 4, hi: 36, extra: [r + c, r * c + c, r * c - c]}), explain: {anim: {t: "groups", g: r, each: c, e, rows: true}, text: `${r} × ${c} = ${r * c}`}};
 }};
 SKILLS.doubleHalf = {icon: "🪞", gen(){
   const e = pick(EMO);
   if (Math.random() < .5) {
     const n = ri(2, 9);
     return {say: `Double ${n}. How many?`, text: `Double ${n}`, pic: eq(`<div style="--fs:${fsFor(n)}">${group(n, e)}</div>`, op("🪞"), `<div style="--fs:${fsFor(n)}">${group(n, e)}</div>`), cnt: true,
-      ...numChoices(2 * n, {lo: 2, hi: 20, extra: [n + 1, n]}), explain: {count: ["#pic .cnt"], text: `${n} + ${n} = ${2 * n}`}};
+      ...numChoices(2 * n, {lo: 2, hi: 20, extra: [n + 1, n]}), explain: {anim: {t: "join", a: n, b: n, e}, text: `${n} + ${n} = ${2 * n}`}};
   }
   const h = ri(2, 9), n = 2 * h;
   return {say: `Half of ${n}. How many in each half?`, text: `Half of ${n}`, pic: `<div style="--fs:${fsFor(n)}">${group(n, e)}</div><div style="text-align:center;font-size:30px">✂️ ½</div>`,
-    ...numChoices(h, {lo: 1, hi: 18, extra: [n, h + 2]}), explain: {text: `${h} + ${h} = ${n}, so half of ${n} is ${h}`}};
+    ...numChoices(h, {lo: 1, hi: 18, extra: [n, h + 2]}), explain: {anim: {t: "share", n, k: 2, e}, text: `Half of ${n} is ${h}`}};
 }};
 SKILLS.barChart = {icon: "📊", gen(){
   const cats = shuffle(NAMED.slice()).slice(0, 4), vals = cats.map(() => ri(1, 10)), qi = ri(0, 3), H = 160, bw = 46, gap = 16, W = 40 + cats.length * (bw + gap);
@@ -244,12 +252,12 @@ SKILLS.barChart = {icon: "📊", gen(){
   cats.forEach((c, i) => { const x = 40 + i * (bw + gap); g += `<rect x="${x}" y="${H - vals[i] * 14}" width="${bw}" height="${vals[i] * 14}" rx="4" fill="${COLORS[i]}" stroke="#0005"/>${T(x + bw / 2, H + 26, c, 22)}`; });
   const ans = vals[qi], name = EMO_NAME[cats[qi]];
   return {say: `How many ${name}?`, text: `How many ${cats[qi]}?`, pic: svg(W, H + 34, g, "font-family:system-ui"),
-    ...numChoices(ans, {lo: 0, hi: 10, extra: vals.filter((v, i) => i !== qi)}), explain: {text: `The ${cats[qi]} bar reaches ${ans}`}};
+    ...numChoices(ans, {lo: 0, hi: 10, extra: vals.filter((v, i) => i !== qi)}), explain: {anim: {t: "hop", lo: 0, hi: 10, start: 0, hops: Array(ans).fill(1), quick: true}, text: `The ${cats[qi]} bar reaches ${ans}`}};
 }};
 SKILLS.share = {icon: "🍽️", gen(){
   const k = ri(2, 4), m = ri(2, 5), n = k * m, e = pick(["🍪", "🍓", "🍬", "🥕", "🍒"]);
   return {say: `Share ${n} between ${k} friends. How many each?`, text: `${n} shared by ${k}`,
     pic: eq(`<div style="--fs:${fsFor(n)}">${group(n, e)}</div>`, op("➗"), `<span style="font-size:40px">${"🧒".repeat(k)}</span>`),
-    ...numChoices(m, {lo: 1, hi: 12, extra: [n - k, k]}), explain: {text: `${n} ÷ ${k} = ${m} each`}};
+    ...numChoices(m, {lo: 1, hi: 12, extra: [n - k, k]}), explain: {anim: {t: "share", n, k, e}, text: `${n} ÷ ${k} = ${m} each`}};
 }};
 })();

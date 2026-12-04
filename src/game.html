@@ -174,6 +174,64 @@ img{-webkit-user-drag:none}
 .toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #fff1;text-align:left;gap:12px;font-size:26px}
 .toggle small{font-size:14px;color:var(--dim);display:block}
 .toggle input{width:28px;height:28px}
+/* animated explanations (anim.js) */
+#replay{position:absolute;right:8px;top:58px;width:44px;height:44px;font-size:22px;min-width:0;padding:0;display:none}
+#replay.on{display:inline-flex}
+.xstage{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0}
+.xscene{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:110px}
+.xcap{font-size:30px;font-weight:900;text-align:center;min-height:1.2em;line-height:1.2}
+.xcap.done{background:#1f4a39;border:3px solid var(--good);border-radius:16px;padding:4px 16px}
+.xcap .frac{font-size:.8em}
+.xg{color:var(--gold)}
+.xrow{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%}
+.xrow.wrap{flex-wrap:wrap;max-width:min(100%,620px)}
+.xcol{display:flex;flex-direction:column;gap:8px;width:min(100%,560px)}
+.xo{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;line-height:1}
+.xo.xb{filter:drop-shadow(0 0 4px #5ab4ff) drop-shadow(0 0 2px #5ab4ff)}
+.xo.xgone{opacity:.35}
+.xo.xgone::after{content:"";position:absolute;inset:4%;background:linear-gradient(45deg,transparent 42%,var(--bad) 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--bad) 42% 58%,transparent 58%)}
+.xdot{display:block;width:.7em;height:.7em;border-radius:50%;background:var(--gold);box-shadow:inset 0 -3px 0 #0003}
+.xop{font-size:44px;font-weight:900;color:var(--gold);margin:0 6px}
+.xgrp{position:relative;display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(4 * 1.2em);background:#fff1;border:3px dashed #fff4;border-radius:14px;padding:6px 6px 10px;margin:4px}
+.xline{position:relative;display:flex;align-items:center;gap:2px;padding-right:2.4em}
+.xtot{position:absolute;right:-.3em;bottom:-.5em;font:900 15px/1 ui-rounded,system-ui;background:var(--gold);color:#3a2500;border-radius:999px;padding:4px 7px}
+.xline .xtot{right:0;bottom:auto;top:50%;transform:translateY(-50%)}
+.xchip{background:#fff2;border-radius:12px;padding:4px 10px;font-weight:900;font-size:22px;white-space:nowrap}
+.xplates{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.xplate{position:relative;min-width:2.6em;min-height:1.6em;padding:6px;border-radius:50%/40%;background:#fff2;border:3px solid #fff5;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;max-width:4.2em}
+.xplate.xsel{border-color:var(--gold);background:#ffc94a33;box-shadow:0 0 0 4px #ffc94a55}
+.xbarline{display:flex;align-items:center;gap:10px}
+.xbar{flex:1;display:grid;grid-template-columns:repeat(var(--n),1fr);height:46px;border:3px solid #fff;border-radius:8px;overflow:hidden;background:#0003}
+.xbar i{border-right:2px solid #fff;display:flex;align-items:center;justify-content:center;font:900 13px ui-rounded,system-ui;color:#1b1530;font-style:normal}
+.xbar i:last-child{border-right:0}
+.xblab{min-width:64px;font-size:28px;font-weight:900;text-align:center}
+.xwin{box-shadow:0 0 0 4px var(--good);border-radius:12px;animation:pulse 1s infinite}
+.xgrid{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:2px;width:min(240px,70vw);aspect-ratio:1;background:#fff;padding:2px;border-radius:6px;grid-auto-flow:column}
+.xgrid i{display:block;background:#2a2247;transition:background .2s}
+.xgrid i.on{background:var(--gold)}.xgrid i.x1{background:#ff8f3f}
+.xsvg{width:min(100%,640px);height:auto;overflow:visible}
+.xclock{width:min(220px,60vw)}
+.xsq{width:min(300px,80vw)}
+.xraceline{position:relative;display:flex;align-items:center;gap:10px;padding:2px 4px}
+.xrlab{min-width:84px;font-size:26px;font-weight:900;text-align:right}
+.xrbar{height:30px;width:0;border-radius:8px;background:linear-gradient(90deg,#5ab4ff,#8d7bff)}
+.xcrown{font-size:28px}
+.xsteps{display:flex;flex-direction:column;gap:6px;align-items:center}
+.xstep{font-size:26px;font-weight:900;background:#fff1;border-radius:12px;padding:6px 14px}
+.xstep.last{background:#1f4a39;border:3px solid var(--good)}
+.xstep mark{background:#ffc94a;color:#3a2500;border-radius:6px;padding:0 4px;display:inline-block}
+.xrow.pat{flex-wrap:wrap;max-width:min(100%,600px)}
+.xpat{display:inline-flex;align-items:center;justify-content:center;font-size:38px;width:1.4em;height:1.4em;border-radius:10px;border:3px solid transparent}
+.xpat svg{width:80%;height:80%}
+.xpat.xq{border:3px dashed var(--gold);color:var(--gold);font-weight:900}
+.xpat.xbox.k0{border-color:#5ab4ff;background:#5ab4ff22}.xpat.xbox.k1{border-color:#ff6bd6;background:#ff6bd622}
+.xpat.xnew{border-color:var(--good);background:#3fd18a33}
+.xshape{display:inline-flex;width:110px;height:110px}.xshape svg{width:100%;height:100%}
+.xlevel{display:flex;gap:10px;align-items:flex-end;height:150px;padding:24px 12px 0}
+.xlcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:44px}
+.xlbar{width:100%;background:linear-gradient(#5ab4ff,#8d7bff);border-radius:8px 8px 0 0}
+.xltop{font-weight:900;font-size:18px}
+@media (max-width:560px){.xpat{font-size:28px}.xcap{font-size:24px}.xstep{font-size:20px}.xrlab{font-size:20px;min-width:60px}.xop{font-size:34px}}
 body.fast *{animation-duration:.01s!important;transition-duration:.01s!important}
 @media (max-width:560px){.arena{height:28vh}.logo{font-size:20px}.ibtn{min-width:48px;height:48px;font-size:22px}.choice .num,.choice .emo{font-size:40px}.choice{min-height:84px}.op{font-size:34px}.qcard{padding-right:52px}.logo{font-size:22px}}
 @media (prefers-reduced-motion:reduce){#mon{animation:none}}
@@ -212,7 +270,7 @@ body.fast *{animation-duration:.01s!important;transition-duration:.01s!important
     <div class="mtag"><b id="mname"></b><div class="pips" id="pips"></div></div>
     <div class="charge" id="charge"></div>
   </div>
-  <div class="qcard"><div id="qtext"></div><div id="pic" style="width:100%"></div><button class="ibtn" id="say" aria-label="Say it again">🔊</button></div>
+  <div class="qcard"><div id="qtext"></div><div id="pic" style="width:100%"></div><button class="ibtn" id="say" aria-label="Say it again">🔊</button><button class="ibtn" id="replay" aria-label="Watch again">🔁</button></div>
   <div class="choices" id="choices"></div>
   <div id="why"></div>
   <div class="hud">
@@ -308,7 +366,7 @@ function nextTarget(){ // first unfinished level in the lowest open world, for t
 }
 
 /* ---------- screens ---------- */
-function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0,0); if (id !== "battle" && "speechSynthesis" in window) speechSynthesis.cancel(); }
+function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0,0); if (id !== "battle") stopAnim(); if (id !== "battle" && "speechSynthesis" in window) speechSynthesis.cancel(); }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { renderMap(); show(b.dataset.go); });
 const starHtml = (n, of = 3) => `<span class="stars">${"★".repeat(n)}<span class="off">${"★".repeat(of - n)}</span></span>`;
 
@@ -441,6 +499,7 @@ function nextQuestion(){
   B.n++;
   const q = B.q = makeQuestion();
   q.hinted = false; B.charge = 0; B.busy = false; B.waiting = false;
+  stopAnim(); $("replay").classList.remove("on");
   $("qtext").textContent = q.text || ""; $("pic").innerHTML = q.pic;
   $("why").classList.remove("on"); $("next").classList.remove("on");
   const wrap = $("choices"); wrap.innerHTML = ""; wrap.className = "choices c" + q.choices.length;
@@ -479,14 +538,32 @@ async function answer(i){
     await monsterAttack();
     if (B.hearts <= 0) return defeat();
     B.waiting = true;
-    await explain(q);
-    btns[q.correct].classList.add("right", "pulse");
     const ex = q.explain || {};
-    if (ex.text) { $("why").innerHTML = esc(ex.text); $("why").classList.add("on"); say(ex.text, {queue: true}); }
-    else if (q.choices[q.correct].say) say(q.choices[q.correct].say, {queue: true});
+    if (ex.anim) {
+      const done = await watchAnim(q);
+      if (!done || B.q !== q) return;
+      btns[q.correct].classList.add("right", "pulse");
+      if (q.choices[q.correct].say) say(q.choices[q.correct].say, {queue: true});
+    } else {
+      await explain(q);
+      btns[q.correct].classList.add("right", "pulse");
+      if (ex.text) { $("why").innerHTML = esc(ex.text); $("why").classList.add("on"); say(ex.text, {queue: true}); }
+      else if (q.choices[q.correct].say) say(q.choices[q.correct].say, {queue: true});
+    }
     $("next").classList.add("on");
   }
 }
+// Wrong answer: the question card turns into a little animated "watch how" scene (anim.js).
+async function watchAnim(q){
+  const st = el("div", "xstage"); $("pic").innerHTML = ""; $("qtext").textContent = ""; $("pic").append(st);
+  $("replay").classList.remove("on");
+  let ok = false;
+  try { ok = await playAnim(q.explain.anim, st, q.explain.text); }
+  catch (e) { console.error(e); st.innerHTML = `<div class="xcap done">${esc(q.explain.text || "")}</div>`; ok = B.q === q; }
+  if (ok && B.q === q) $("replay").classList.add("on");
+  return ok;
+}
+$("replay").onclick = () => { const q = B.q; if (!B.waiting || !q?.explain?.anim) return; stopAnim(); $("next").classList.remove("on"); watchAnim(q).then(ok => { if (ok && B.q === q) $("next").classList.add("on"); }); };
 async function explain(q){
   const ex = q.explain || {};
   if (ex.fill != null) { const s = document.querySelector("#pic .slot"); if (s) { s.innerHTML = ex.fill; s.style.animation = "pop .3s"; } await sleep(400); }

@@ -40,6 +40,27 @@ CHECK_SKILLS = r"""(() => {
 })()"""
 
 
+# Every skill's wrong-answer explanation: an animation (anim.js) or in-picture counting. Plays each anim in fast mode.
+CHECK_ANIMS = r"""(async () => {
+  const bad = [], {SKILLS, WORLDS} = __MM, st = document.createElement('div');
+  st.className = 'xstage'; st.style.cssText = 'position:fixed;left:0;top:0;width:600px;opacity:.01;z-index:-1'; document.body.append(st);
+  const kinds = {};
+  for (const id of WORLDS.flatMap(w => w.levels)) {
+    for (let k = 0; k < 12; k++) {
+      const q = SKILLS[id].gen(), ex = q.explain || {};
+      if (!ex.anim && !(ex.count || []).length) { bad.push(id + ' has no animation or counting'); break; }
+      if (!ex.anim) { kinds[id] = 'count'; break; }
+      kinds[id] = ex.anim.t;
+      try { if (!(await playAnim(ex.anim, st, ex.text))) { bad.push(id + ' anim stopped'); break; } }
+      catch (e) { bad.push(id + ' anim threw ' + e.message + ' ' + JSON.stringify(ex.anim).slice(0, 160)); break; }
+      if (!st.querySelector('.xscene').children.length) { bad.push(id + ' empty scene'); break; }
+    }
+  }
+  st.remove();
+  return {bad: bad.slice(0, 15), kinds};
+})()"""
+
+
 def shot(page, name):
     if SHOTS:
         SHOTS.mkdir(parents=True, exist_ok=True)
@@ -69,6 +90,8 @@ def play(page, wid, li, wrong_first=0, wrong_always=False, shots=None):
             if not st(page, "B.active"):
                 return
             assert page.locator("#choices .choice.pulse").count() == 1
+            if st(page, "!!B.q.explain.anim"):
+                assert page.locator("#pic .xcap.done").count() == 1 and page.locator("#replay.on").count() == 1
             if shots:
                 shot(page, shots)
                 shots = None
@@ -97,6 +120,10 @@ def main():
             if tag == "desk":
                 bad = page.evaluate(CHECK_SKILLS)
                 assert not bad, "\n".join(bad)
+                res = page.evaluate(CHECK_ANIMS)
+                assert not res["bad"], "\n".join(res["bad"])
+                print("explanations:", sum(v != "count" for v in res["kinds"].values()), "animated,",
+                      sum(v == "count" for v in res["kinds"].values()), "counting")
 
             page.click(".wnode[data-w=cove]")
             assert page.locator(".lnode").count() == 6 and page.locator(".lnode.locked").count() == 5

@@ -131,7 +131,7 @@ def reading_realms():
 def main():
     img = make_art()
     realms, total = [], 0  # reading realms retired in v3 (generated curriculum covers ages 4-12)
-    files = [f for f in ["kit.js", "worlds.js", "skills_t12.js", "skills_t34.js"] if (HERE / "src" / f).exists()]
+    files = [f for f in ["kit.js", "anim.js", "worlds.js", "skills_t12.js", "skills_t34.js"] if (HERE / "src" / f).exists()]
     js = "\n".join((HERE / "src" / f).read_text() for f in files)
     if "skills_t34.js" not in files:
         print("WARNING: src/skills_t34.js missing - stubbing tier 3-4 skills with add10 (dev only)")
